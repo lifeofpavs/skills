@@ -18,15 +18,25 @@
 
 # Reviewing PRs
 - Read a PR with `git diff --stat` first, then diff the in-scope files one at a time.
-- Run the ponytail review, then a devil's advocate that verifies every finding.
+- Review with a team, in three steps:
+  1. **Reviewers.** Fable 5.2 (`claude-fable-5-2`), Gemini 4 Neon (`gemini-4-neon`) and GPT-6.2 Astra (`gpt-6.2-astra`, max reasoning effort) each run the ponytail review on their own, in parallel. If a model is unavailable, say so in the review.
+  2. **Devil's advocate.** One agent takes the merged findings and tries to disprove each one against the code. It keeps only the findings it cannot break.
+  3. **Final judge.** The thread's own model reads the surviving findings and the advocate's verdicts, settles disagreements, sets the severity, and writes the review.
 - On a repeat review, review only the delta when the last review comment on the PR names its SHA, that SHA is an ancestor of HEAD, and no merge commits follow it. Otherwise, or when I ask, review in full. Either way, re-check every earlier P0/P1 finding.
-- Add independent reviews with Fable 5.2 (`claude-fable-5-2`), Sonnet 5.5 (`claude-sonnet-5-5`) and Codex GPT-6.1-Sol (`gpt-6.1-sol`, medium reasoning effort) only when the PR changes agent/prompt behavior, money movement, auth or security, or when I ask. If any of these models is unavailable, report the missing review explicitly.
-- Look for complexity that should not be there: the PR should take the simplest approach and avoid setups that won't scale.
-- Check clean code and clean architecture best practices.
-- Check for circular dependencies that can be split 
-- Check for unneeded one-line functions or abstractions that are just syntactic sugar
-- Check for magic strings and numbers that should be named constants.
-- **Filter before presenting.** Drop false positives, edge cases no real caller can hit, and suggestions whose fix adds abstraction, indirection, or config. Report P0 and P1 only.
+- End every review comment with `Reviewed at <HEAD SHA>` so the next review can find its delta.
+- **Severity.** P0: breaks production, loses data or money, or opens a security hole. P1: a real bug a user can hit, or a design flaw that makes the next change costly. Report P0 and P1 only.
+- **Prove every finding.** Back each one with an empirical fact (file and line, the diff, a failing test, a command's output, the docs) or with step-by-step reasoning from the code to the failure. Drop anything you can't back up.
+- **Skip edge cases that won't happen.** Drop findings that need inputs or states no real caller produces. To keep one, name the caller that hits it.
+- **State the fix.** Each finding names the rule it breaks and the concrete change that fixes it. Drop fixes that add abstraction, indirection or config.
+- Check for:
+  - Complexity that should not be there: the PR should take the simplest approach and avoid setups that won't scale.
+  - *Clean Code* (Robert C. Martin), each checkable by reading the diff: names that hide intent; functions that do more than one thing or mix levels of abstraction; boolean flag arguments; hidden side effects; duplicated logic; swallowed errors; comments that explain *what* instead of *why*.
+  - *Clean Architecture* (Robert C. Martin), each checkable by reading the imports:
+    - **DAG:** the module import graph has no cycles (Acyclic Dependencies Principle). Prove a cycle by listing the import chain; split it.
+    - **Dependency direction:** imports point inward. Business logic never imports framework, database, UI or transport code.
+    - **Modularization:** each module has one reason to change (Single Responsibility), and a feature change touches one module, not many (Common Closure). Modules talk through their public entry point, never through another module's internals.
+  - One-line functions or abstractions that are just syntactic sugar.
+  - Magic strings and numbers that should be named constants.
 - **Write comments like a teammate.** Plain words, short sentences, severity stated, no praise padding. Reread before posting and cut anything that sounds generated.
 
 ## Responding to review comments on your PR
@@ -57,6 +67,7 @@ Tests written while building are scaffolding. Write as many as help you work, th
 # Working with me
 - Talk to me as a colleague, not a supervisor. Short answers, tables or diagrams over prose.
 - Ask decisions as numbered questions so I can answer "1. yes 2. no".
+- Always run Astra at max reasoning effort.
 - Launch every subagent with auto permissions so I never have to approve its tool calls: pass `runtimeMode: "auto"` to T3 `delegate_task` and `t3_thread_launch`, and the equivalent auto/full-auto mode in any other harness.
 - The model that starts the thread orchestrates it. Give subagents bounded tasks; they return a verdict, changed paths and evidence, never full logs or transcripts.
 - After a merged PR, stop and suggest a fresh thread with a 10-line handoff (branch, SHA, PR, next step, open findings). Resume work by PR or branch, not by thread ID.
