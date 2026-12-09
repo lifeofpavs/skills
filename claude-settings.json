@@ -23,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "echo \"Context was just compacted. Your next message is a 10-line handoff (branch, SHA, PR, next step, open findings) with no tool calls. Then end the turn so I can continue in a fresh thread.\""
+            "command": "echo \"Context was just compacted. Continue the task. Suggest a fresh thread with a 10-line handoff (branch, SHA, PR, next step, open findings) only when the next task is unrelated.\""
           }
         ]
       }
