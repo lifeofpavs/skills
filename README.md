@@ -10,6 +10,7 @@ My personal agent skills and global agent instructions, shared by Claude Code an
 | `collaborative-planning` | Builds a plan by asking questions and agreeing on an outline first |
 | `deep-research` | Researches a topic into my LLM wiki, or queries and lints it |
 | `memory-sync` | Syncs a project's context, decisions and changes into Claude memory (Claude only) |
+| `pr-review` | Reviews a PR with a three-model panel, a devil's advocate and a judge |
 | `posthog-llm-sql-analytics` | Pulls PostHog LLM traces and sessions with HogQL |
 | `project-orchestration` | Plans and coordinates multi-agent projects with file-based handoffs |
 | `prompt-engineering` | Prompt-writing practices for Claude, GPT, Gemini and Grok |
