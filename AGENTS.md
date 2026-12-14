@@ -16,6 +16,7 @@
 
 # Reviewing PRs
 - Review PRs, and respond to review comments on mine, with the `pr-review` skill.
+- Always run reviews (PR reviews, code reviews, review delegates) on Astra 6.3.
 
 ## Keep the change small
 Ship the simplest version that works, then iterate. Every file and line in the diff needs a reason a reviewer would accept.
