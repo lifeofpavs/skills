@@ -10,8 +10,13 @@ GitHub issue on `lifeofpavs/compass`. Never merge anything.
 
 ## 1. Pull the traces
 
+Run the script from this skill's own folder (the one holding this `SKILL.md`), wherever the skill
+is installed:
+
 ```bash
-~/.agents/skills/compass-trace-review/scripts/pull-traces.sh      # last 24h; pass 48 for 48h
+SKILL_DIR="$(dirname "$(find -L ~/.claude*/skills ~/.agents/skills -maxdepth 2 \
+  -path '*/compass-trace-review/SKILL.md' 2>/dev/null | head -1)")"
+"$SKILL_DIR/scripts/pull-traces.sh"      # last 24h; pass 48 for 48h
 ```
 
 It prints the path of a JSONL file, one trace per line:
@@ -22,7 +27,8 @@ It prints the path of a JSONL file, one trace per line:
 | `language` | UI language only. It is **not** the language the user wrote in |
 | `latency_s`, `cost_usd`, `error_count` | Whole trace |
 | `stop_reasons` | One per chat step. The last one should be `stop` |
-| `conversation` | User and assistant messages before this answer. The last `user` entry is the question |
+| `profile` | `{role, country, region}` of a signed-in stakeholder, or `null` when signed out. Nothing else from the profile is kept |
+| `conversation` | User and assistant messages before this answer, each `{role, text}` (the field is `.text`, not `.content`). The last `user` entry is the question |
 | `tool_calls` | `{name, args}` for every tool call |
 | `tool_results` | `{tool, output}` for every tool result. This is the grounding evidence |
 | `answer` | Final text shown to the user |
@@ -55,6 +61,13 @@ conversation, or in the authoritative blocks of the system prompt (Spain-only ru
 Knowledge Hubs). Settled principles and general agronomy that the prompt allows from knowledge are
 fine. Also flag a claim when a tool result says something different. Quote the unsupported claim
 and say what the evidence says instead, or that there is no evidence.
+
+**Profile.** A signed-in user's answer is shaped by their stakeholder profile (see
+`renderStakeholderContext` in `chat-system.ts`). When `profile` is not null, an answer that applies
+national or regional rules for the profile country, or the climate of the profile region, without the
+user naming it follows the profile rule and is not a bug. It is a bug only when the answer repeats
+the profile back ("since you are a farmer in…") or when a country named in the question was
+overridden by the profile.
 
 Before calling something a bug, check that master has not already fixed it:
 `git log origin/master --since=<created_at>` on the files involved.
@@ -95,8 +108,8 @@ links.
 
 Trace link: `https://eu.posthog.com/project/212748/ai-observability/traces/<trace_id>`
 
-Privacy: quote only the part of the user's question that you need. Never include distinct ids or
-session ids.
+Privacy: quote only the part of the user's question that you need. Never include distinct ids,
+session ids or profile values in an issue or PR.
 
 ## 5. Report
 
