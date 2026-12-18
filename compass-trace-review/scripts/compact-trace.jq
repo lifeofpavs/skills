@@ -3,7 +3,18 @@
 # - PostHog truncates long inputs on later steps, so the conversation comes from the
 #   first step and tool results are collected from every step (deduplicated).
 # - The system prompt is dropped: read it from lib/prompts/chat-system.ts.
+# - `profile` keeps only the stakeholder role, country and region (null when signed out).
 def text_of: if type == "string" then . else (map(select(.type == "text") | .text) | join("\n")) end;
+# Stakeholder role, country and region from the private profile block the chat injects as a
+# second system message for signed-in users. Age range and anything identifying stay out.
+def profile_field($label): [scan("- \\*\\*" + $label + "\\*\\*: ([^\n]*)")[0]] | first;
+def stakeholder_profile:
+  [(.["$ai_input"] // [])[] | select(.role == "system") | .content | text_of
+    | select(contains("# Stakeholder profile (private)"))
+    | split("# Stakeholder profile (private)")[1]] | first
+  | if . == null then null
+    else {role: profile_field("Role"), country: profile_field("Country"), region: profile_field("Region")}
+    end;
 
 .results[0] as $t
 | (($t.events // [])
@@ -16,6 +27,7 @@ def text_of: if type == "string" then . else (map(select(.type == "text") | .tex
     session_id: $t.aiSessionId,
     created_at: $t.createdAt,
     language: $steps[0].language,
+    profile: ($steps[0] | stakeholder_profile),
     latency_s: $t.totalLatency,
     cost_usd: $t.totalCost,
     error_count: $t.errorCount,
